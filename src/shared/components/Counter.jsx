@@ -7,8 +7,8 @@ export function Counter() {
     <section className="panel" aria-labelledby="counter-title">
       <h2 id="counter-title">클라이언트 카운터</h2>
       <p>
-        숫자는 서버 HTML에 0으로 들어 있습니다. 브라우저에서 hydration이 끝나면
-        버튼이 이 값을 바꿉니다.
+        숫자는 서버 HTML에 0으로 들어 있습니다. 브라우저에서 hydration이 끝나면 버튼이 이 값을
+        바꿉니다.
       </p>
       <p className="count" aria-live="polite">
         현재 값 <strong id="count">{count}</strong>

@@ -25,11 +25,10 @@ body {
   margin: 0;
   min-height: 100vh;
   color: var(--ink);
-  background:
-    linear-gradient(180deg, rgb(30 77 58 / 8%), transparent 220px),
-    var(--paper);
-  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", "Apple SD Gothic Neo",
-    "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  background: linear-gradient(180deg, rgb(30 77 58 / 8%), transparent 220px), var(--paper);
+  font-family:
+    'Iowan Old Style', Palatino, 'Palatino Linotype', 'Apple SD Gothic Neo', 'Noto Sans CJK KR',
+    'Noto Sans KR', 'Malgun Gothic', sans-serif;
   font-size: 1.0625rem;
   line-height: 1.65;
 }
@@ -270,7 +269,7 @@ code {
   padding: 0.05em 0.35em;
   border-radius: 6px;
   background: var(--paper-deep);
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.92em;
 }
 

@@ -20,10 +20,7 @@ export function Layout({ url, children }) {
           <ul>
             {routes.map((route) => (
               <li key={route.path}>
-                <a
-                  href={route.path}
-                  aria-current={path === route.path ? 'page' : undefined}
-                >
+                <a href={route.path} aria-current={path === route.path ? 'page' : undefined}>
                   {route.nav}
                 </a>
               </li>

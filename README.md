@@ -69,13 +69,49 @@ npm start
 
 포트는 `PORT`입니다. 프로젝트 루트에 `.env`를 두고 `PORT=3000`처럼 적거나, 셸에서 `PORT=4000 npm start`로 넘깁니다. `.env.example`을 복사해 쓸 수 있습니다. 셸에 이미 값이 있으면 그 값이 우선합니다. `npm start`는 프로젝트 루트에서 실행합니다.
 
+## ngrok 터널
+
+ngrok으로 로컬 서버를 외부에 공개할 때는 먼저 인증 정보를 환경에서 설정합니다.
+
+```bash
+ngrok config add-authtoken <NGROK_AUTHTOKEN>
+ngrok http 3000 --traffic-policy-file policy.yaml
+```
+
+고정 도메인을 사용할 경우 다음과 같이 실행할 수 있습니다.
+
+```bash
+ngrok http 3000 --domain <NGROK_DOMAIN> --traffic-policy-file policy.yaml
+```
+
+실제 토큰과 도메인은 `.env`에 저장하며 Git에 커밋하지 않습니다.
+`policy.yaml`은 프레임 삽입 방지, MIME 스니핑 방지, 권한 제한 등의 보안 응답 헤더를 추가합니다.
+
+## 접속 아이디와 비밀번호
+
+터널과 로컬 서버에 같은 HTTP Basic 인증을 적용합니다.
+
+```text
+BASIC_AUTH_USERNAME=hbnu-20242876
+BASIC_AUTH_PASSWORD=여기에_비밀번호
+```
+
+설정 후 서버를 다시 시작합니다. 비밀번호는 최소 8자 이상을 권장하며 Git에 커밋하지 않습니다.
+
+## 코드 형식
+
+```bash
+npm run format
+npm run format:check
+```
+
 ## 라우트
 
-| 경로 | 내용 |
-| --- | --- |
-| `/` | 서버 데이터와 카운터 |
-| `/about` | SSR과 hydration 설명 |
-| 그 외 | 404. 상태 코드도 404입니다. |
+| 경로     | 내용                        |
+| -------- | --------------------------- |
+| `/`      | 서버 데이터와 카운터        |
+| `/about` | SSR과 hydration 설명        |
+| 그 외    | 404. 상태 코드도 404입니다. |
 
 링크는 일반 `<a>`입니다. 페이지를 옮길 때마다 서버가 HTML을 다시 만듭니다.
 
@@ -83,12 +119,12 @@ npm start
 
 이 저장소를 만들 때 맞춘 안정 버전입니다.
 
-| | 버전 | 하는 일 |
-| --- | --- | --- |
-| Node.js | 20+ | 서버 실행. 소스는 ESM |
-| Express | 5.3 | HTTP와 정적 파일 |
+|                  | 버전 | 하는 일                                       |
+| ---------------- | ---- | --------------------------------------------- |
+| Node.js          | 20+  | 서버 실행. 소스는 ESM                         |
+| Express          | 5.3  | HTTP와 정적 파일                              |
 | React, React DOM | 19.3 | 화면, `renderToPipeableStream`, `hydrateRoot` |
-| esbuild | 0.28 | 클라이언트 번들과 서버 번들 |
+| esbuild          | 0.28 | 클라이언트 번들과 서버 번들                   |
 
 번들러는 esbuild입니다. 결과가 파일로 남아서 흐름이 짧습니다. 브라우저는 `dist/client/client.js`를 받고, Node는 `dist/server/index.js`를 실행합니다. React와 Express는 서버 번들에 넣지 않고 Node가 `node_modules`에서 불러옵니다. Vite SSR도 널리 쓰이지만, 개발 중에는 Vite가 모듈을 대신 변환해서 처음 읽을 때 요청이 HTML이 되는 지점이 더 깊습니다. 이 뼈대는 그 지점을 `src/server/render.jsx`에 둡니다.
 

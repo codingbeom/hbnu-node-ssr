@@ -7,8 +7,8 @@ export function AboutPage({ data }) {
         <p className="eyebrow">한밭대학교 · HBNU</p>
         <h1>이 서버가 하는 일</h1>
         <p className="lede">
-          화면 컴포넌트는 <code>src/shared</code>에 하나만 있습니다. 서버와 브라우저가
-          그 컴포넌트를 같이 씁니다.
+          화면 컴포넌트는 <code>src/shared</code>에 하나만 있습니다. 서버와 브라우저가 그 컴포넌트를
+          같이 씁니다.
         </p>
       </header>
       <section className="panel" aria-labelledby="flow-title">

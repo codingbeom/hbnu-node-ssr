@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { timingSafeEqual } from 'node:crypto';
 import { loadPageData } from './data.js';
 import { loadEnvFile, readPort } from './env.js';
 import { renderPage } from './render.jsx';
@@ -13,6 +14,69 @@ const port = readPort();
 const app = express();
 
 app.disable('x-powered-by');
+
+function requireBasicAuth(req, res, next) {
+  const username = process.env.BASIC_AUTH_USERNAME;
+  const password = process.env.BASIC_AUTH_PASSWORD;
+
+  if (!username || !password) {
+    console.error(
+      '[auth] BASIC_AUTH_USERNAME과 BASIC_AUTH_PASSWORD를 설정한 뒤 서버를 다시 시작하세요.',
+    );
+    res
+      .status(503)
+      .set('Cache-Control', 'no-store')
+      .type('text/plain; charset=utf-8')
+      .send('서버 인증 설정이 완료되지 않았습니다.');
+    return;
+  }
+
+  const authorization = req.get('Authorization');
+  if (!authorization?.startsWith('Basic ')) {
+    res
+      .status(401)
+      .set('WWW-Authenticate', 'Basic realm="HBNU SSR", charset="UTF-8"')
+      .set('Cache-Control', 'no-store')
+      .type('text/plain; charset=utf-8')
+      .send('인증이 필요합니다.');
+    return;
+  }
+
+  let suppliedUsername = '';
+  let suppliedPassword = '';
+  try {
+    const decoded = Buffer.from(authorization.slice(6), 'base64').toString('utf8');
+    const separator = decoded.indexOf(':');
+    if (separator !== -1) {
+      suppliedUsername = decoded.slice(0, separator);
+      suppliedPassword = decoded.slice(separator + 1);
+    }
+  } catch {
+    suppliedUsername = '';
+    suppliedPassword = '';
+  }
+
+  const usernameMatches =
+    suppliedUsername.length === username.length &&
+    timingSafeEqual(Buffer.from(suppliedUsername), Buffer.from(username));
+  const passwordMatches =
+    suppliedPassword.length === password.length &&
+    timingSafeEqual(Buffer.from(suppliedPassword), Buffer.from(password));
+
+  if (!usernameMatches || !passwordMatches) {
+    res
+      .status(401)
+      .set('WWW-Authenticate', 'Basic realm="HBNU SSR", charset="UTF-8"')
+      .set('Cache-Control', 'no-store')
+      .type('text/plain; charset=utf-8')
+      .send('아이디 또는 비밀번호가 올바르지 않습니다.');
+    return;
+  }
+
+  next();
+}
+
+app.use(requireBasicAuth);
 
 app.use((req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD') {
