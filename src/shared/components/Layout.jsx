@@ -30,7 +30,7 @@ export function Layout({ url, children }) {
       </header>
       <main id="content">{children}</main>
       <footer className="site-footer">
-        <p>Express가 React를 HTML로 그린 뒤, 브라우저가 hydrateRoot로 이벤트를 붙입니다.</p>
+        <p>월세·배당 현금흐름 장부 · 한밭대학교 웹 서버 과제</p>
       </footer>
     </div>
   );

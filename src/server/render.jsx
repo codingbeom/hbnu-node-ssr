@@ -13,13 +13,13 @@ export function renderPage(res, { url, data }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="한밭대학교 과제용 Express와 React SSR 예제">
+<meta name="description" content="월세, 미국 주식 배당, 대출 이자를 월별로 적는 현금흐름 장부">
 <title>${title}</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
-<noscript><p class="noscript">자바스크립트가 꺼져 있어 서버가 그린 화면만 보입니다. 카운터는 동작하지 않습니다.</p></noscript>
+<noscript><p class="noscript">자바스크립트가 꺼져 있습니다. 서버가 그린 장부는 보이지만, 추가·수정·삭제는 동작하지 않습니다.</p></noscript>
 <div id="root">`;
   const suffix = `</div>
 <script>window.__INITIAL_DATA__ = ${serializeForHtml(data)};</script>
@@ -44,6 +44,7 @@ export function renderPage(res, { url, data }) {
         // 문서 앞부분을 먼저 보내고, React가 그린 HTML을 #root 안에 잇는다.
         res.status(didError ? 500 : (route.statusCode ?? 200));
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
         res.write(prefix);
 
         const sink = new Writable({

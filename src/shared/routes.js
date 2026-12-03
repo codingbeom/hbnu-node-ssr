@@ -1,10 +1,12 @@
 import { AboutPage } from './pages/AboutPage.jsx';
-import { HomePage } from './pages/HomePage.jsx';
+import { LedgerPage } from './pages/LedgerPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
+import { SummaryPage } from './pages/SummaryPage.jsx';
 
 export const routes = [
-  { path: '/', title: '홈', nav: '홈', page: HomePage },
-  { path: '/about', title: '소개', nav: '소개', page: AboutPage },
+  { path: '/', title: '장부', nav: '장부', page: LedgerPage },
+  { path: '/summary', title: '월별 합계', nav: '월별 합계', page: SummaryPage },
+  { path: '/about', title: '설명', nav: '설명', page: AboutPage },
 ];
 
 export function normalizePath(url = '/') {
