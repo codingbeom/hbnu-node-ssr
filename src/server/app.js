@@ -8,13 +8,65 @@ import { loadPageData } from './data.js';
 import { renderPage } from './render.jsx';
 import { HttpError } from './validate.js';
 
+const NGROK_SUFFIXES = [
+  'ngrok.io',
+  'ngrok.app',
+  'ngrok.dev',
+  'ngrok-free.app',
+  'ngrok-free.dev',
+  'ngrok.pro',
+];
+
 function sameText(left, right) {
   const leftBuffer = Buffer.from(left);
   const rightBuffer = Buffer.from(right);
   return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
 }
 
+function hostnameFrom(value) {
+  if (!value) return '';
+  const first = String(value).split(',')[0].trim();
+  if (!first) return '';
+  try {
+    return new URL(`http://${first}`).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function configuredNgrokHost() {
+  const raw = (process.env.NGROK_DOMAIN || '').trim().toLowerCase();
+  if (!raw) return '';
+  try {
+    if (raw.includes('://')) return new URL(raw).hostname.toLowerCase();
+  } catch {
+    // 도메인만 적힌 값은 아래에서 자른다.
+  }
+  return raw.split('/')[0].split(':')[0];
+}
+
+function isNgrokHostname(hostname) {
+  if (!hostname || hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1') {
+    return false;
+  }
+  const configured = configuredNgrokHost();
+  if (configured && hostname === configured) return true;
+  return NGROK_SUFFIXES.some((suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`));
+}
+
+// .env 계정은 ngrok 공개 주소로 들어올 때만 확인한다. localhost는 포트를 바꿔도 로그인하지 않는다.
+function isNgrokRequest(req) {
+  return ['host', 'x-forwarded-host', 'x-original-host'].some((name) =>
+    isNgrokHostname(hostnameFrom(req.get(name))),
+  );
+}
+
 function requireBasicAuth(req, res, next) {
+  if (!isNgrokRequest(req)) {
+    next();
+    return;
+  }
+
   const username = process.env.BASIC_AUTH_USERNAME;
   const password = process.env.BASIC_AUTH_PASSWORD;
 
@@ -57,10 +109,8 @@ function requireBasicAuth(req, res, next) {
 function loginPage(message, status) {
   const detail =
     status === 401
-      ? `<p>서버가 멈춘 것이 아닙니다. 이 주소의 아이디와 비밀번호가 없거나 달라서 401을 돌려줍니다.</p>
-  <p>포트를 바꾸면 브라우저는 예전 주소의 로그인을 넘기지 않습니다. <code>localhost:3000</code>에 로그인했어도 <code>localhost:3333</code>은 새 주소라서 아이디와 비밀번호를 다시 묻습니다.</p>
-  <p>값은 프로젝트 <code>.env</code>의 <code>BASIC_AUTH_USERNAME</code>과 <code>BASIC_AUTH_PASSWORD</code>입니다. 로그인 창을 닫으면 이 페이지만 남고, 새로고침해도 창이 다시 안 뜰 수 있습니다. 그럴 때는 시크릿 창으로 같은 주소를 여세요.</p>
-  <p>이 문장 대신 다른 내용이 보이면 이 포트는 장부 서버가 아닙니다. Windows에서는 <code>netstat -ano | findstr :3333</code>처럼 포트 번호를 넣어 어떤 프로그램이 응답하는지 확인하세요. 목록의 PID가 지금 켠 node가 아니면 그 프로그램의 401입니다.</p>`
+      ? `<p>이 페이지는 ngrok 공개 주소로 들어왔을 때만 아이디와 비밀번호를 확인합니다. 값은 <code>.env</code>의 <code>BASIC_AUTH_USERNAME</code>과 <code>BASIC_AUTH_PASSWORD</code>입니다.</p>
+  <p><code>localhost</code>로 열면 로그인하지 않아도 됩니다. 로컬인데 이 화면이 보이면 그 포트는 이 장부가 아닙니다. Windows에서는 <code>netstat -ano | findstr :3333</code>처럼 포트 번호를 넣어 확인하세요.</p>`
       : `<p><code>.env</code>에 <code>BASIC_AUTH_USERNAME</code>과 <code>BASIC_AUTH_PASSWORD</code>를 넣은 뒤 서버를 다시 켜세요.</p>`;
 
   return `<!DOCTYPE html>

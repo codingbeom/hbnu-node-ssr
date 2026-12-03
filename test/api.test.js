@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,6 +36,38 @@ function request(base, urlPath, options = {}) {
       text,
       contentType: response.headers.get('content-type'),
     };
+  });
+}
+
+function rawRequest(base, urlPath, { host, forwardedHost, authorization } = {}) {
+  const url = new URL(base);
+  return new Promise((resolve, reject) => {
+    const headers = {};
+    if (host) headers.Host = host;
+    if (forwardedHost) headers['X-Forwarded-Host'] = forwardedHost;
+    if (authorization) headers.Authorization = authorization;
+    const req = http.request(
+      {
+        hostname: url.hostname,
+        port: url.port,
+        path: urlPath,
+        method: 'GET',
+        headers,
+      },
+      (response) => {
+        const chunks = [];
+        response.on('data', (chunk) => chunks.push(chunk));
+        response.on('end', () => {
+          resolve({
+            status: response.statusCode,
+            headers: response.headers,
+            text: Buffer.concat(chunks).toString('utf8'),
+          });
+        });
+      },
+    );
+    req.on('error', reject);
+    req.end();
   });
 }
 
@@ -341,26 +374,50 @@ describe('월세·배당 장부 API', { concurrency: 1 }, () => {
     await request(server.base, `/api/entries/${created.body.entry.id}`, { method: 'DELETE' });
   });
 
-  test('인증이 없으면 401이고, 페이지 추가는 405', async () => {
-    const api = await fetch(`${server.base}/api/entries`);
-    assert.equal(api.status, 401);
-    const apiBody = await api.json();
-    assert.match(apiBody.error.message, /인증/);
-
-    const page = await fetch(`${server.base}/`);
+  test('로컬은 로그인 없이 열리고, ngrok 공개 주소만 계정을 확인한다', async () => {
+    const local = await rawRequest(server.base, '/');
     assert.notEqual(new URL(server.base).port, '3000');
-    assert.equal(page.status, 401);
-    assert.match(page.headers.get('www-authenticate') ?? '', /Basic /);
-    assert.match(page.headers.get('content-type') ?? '', /text\/html/);
-    const html = await page.text();
-    assert.match(html, /포트를 바꾸면/);
-    assert.match(html, /netstat -ano/);
+    assert.equal(local.status, 200);
+    assert.match(local.text, /850,000원/);
 
-    const wrong = await fetch(`${server.base}/`, {
-      headers: { Authorization: `Basic ${Buffer.from('tester:wrong').toString('base64')}` },
+    const localApi = await rawRequest(server.base, '/api/entries');
+    assert.equal(localApi.status, 200);
+
+    const tunnel = await rawRequest(server.base, '/', { host: 'demo.ngrok-free.app' });
+    assert.equal(tunnel.status, 401);
+    assert.match(tunnel.headers['www-authenticate'] ?? '', /Basic /);
+    assert.match(tunnel.text, /ngrok/);
+
+    const tunnelOk = await rawRequest(server.base, '/', {
+      host: 'demo.ngrok-free.app',
+      authorization: auth,
+    });
+    assert.equal(tunnelOk.status, 200);
+
+    const wrong = await rawRequest(server.base, '/', {
+      host: 'demo.ngrok-free.app',
+      authorization: `Basic ${Buffer.from('tester:wrong').toString('base64')}`,
     });
     assert.equal(wrong.status, 401);
-    assert.match(await wrong.text(), /아이디 또는 비밀번호가 올바르지 않습니다/);
+    assert.match(wrong.text, /아이디 또는 비밀번호가 올바르지 않습니다/);
+
+    const forwarded = await rawRequest(server.base, '/api/entries', {
+      forwardedHost: 'student.ngrok.app',
+    });
+    assert.equal(forwarded.status, 401);
+    assert.match(forwarded.text, /인증이 필요합니다/);
+
+    const previousDomain = process.env.NGROK_DOMAIN;
+    process.env.NGROK_DOMAIN = 'ledger.example.com';
+    try {
+      const custom = await rawRequest(server.base, '/', { host: 'ledger.example.com' });
+      assert.equal(custom.status, 401);
+      const localhost = await rawRequest(server.base, '/', { host: 'localhost:3333' });
+      assert.equal(localhost.status, 200);
+    } finally {
+      if (previousDomain === undefined) delete process.env.NGROK_DOMAIN;
+      else process.env.NGROK_DOMAIN = previousDomain;
+    }
 
     const posted = await request(server.base, '/', { method: 'POST' });
     assert.equal(posted.status, 405);

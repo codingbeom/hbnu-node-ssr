@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-서버를 켜면 터미널에 `http://localhost:포트`가 나옵니다. 기본 포트는 3000입니다. 브라우저가 아이디와 비밀번호를 묻습니다. 값은 `.env`의 `BASIC_AUTH_USERNAME`, `BASIC_AUTH_PASSWORD`이고, 처음에는 `.env.example`과 같습니다.
+서버를 켜면 터미널에 `http://localhost:포트`가 나옵니다. 기본 포트는 3000입니다. 이 주소는 로그인 없이 열립니다. `.env`의 아이디와 비밀번호는 ngrok 공개 주소로 접속할 때만 사용합니다.
 
 ## 포트 바꾸기
 
@@ -30,7 +30,7 @@ npm run dev
 
 `npm run dev`는 `.env`를 저장하면 서버를 다시 띄웁니다. `npm start`는 직접 끄고 다시 켜야 합니다. 터미널에 `http://localhost:3333`이 보이는지 확인한 뒤 그 주소를 엽니다.
 
-포트를 바꾸면 브라우저는 예전 주소에 넣어 둔 로그인을 보내지 않습니다. 그래서 첫 화면이 401일 수 있습니다. 아이디와 비밀번호를 다시 입력하면 열립니다. 로그인 창을 닫았다면 시크릿 창으로 같은 주소를 여세요. 안내 문장이 우리 문장이 아니면, 그 포트는 다른 프로그램입니다. Windows에서는 `netstat -ano | findstr :3333`으로 확인합니다.
+로컬 주소는 포트를 바꿔도 로그인 창이 나오면 안 됩니다. `localhost`에서 401이 보이면 그 포트는 다른 프로그램입니다. Windows에서는 `netstat -ano | findstr :3333`으로 확인합니다.
 
 처음 켜면 `data/ledger.sqlite` 파일을 만들고, 비어 있으면 예시 데이터를 넣습니다. 화면의 **예시** 배지와 메모의 `[예시]`가 그 샘플입니다. 직접 추가한 줄에는 붙지 않습니다.
 
@@ -107,14 +107,14 @@ dist           빌드 결과. git에 넣지 않습니다.
 
 ## ngrok
 
-로컬 서버를 밖으로 열 때는 인증 정보를 먼저 넣습니다.
+로컬 서버를 공개 주소로 열 때 ngrok을 씁니다. 숫자는 `.env`의 `PORT`와 같게 맞춥니다.
 
 ```bash
 ngrok config add-authtoken <NGROK_AUTHTOKEN>
 ngrok http 3000 --traffic-policy-file policy.yaml
 ```
 
-고정 도메인이 있으면 `--domain <NGROK_DOMAIN>`을 붙입니다. 토큰과 도메인은 `.env`에만 두고 git에 넣지 않습니다. `policy.yaml`은 프레임 삽입 방지, MIME 스니핑 방지, 권한 제한 헤더를 더합니다.
+고정 도메인이 있으면 `--domain <NGROK_DOMAIN>`을 붙이고, 그 도메인을 `.env`의 `NGROK_DOMAIN`에도 적습니다. `something.ngrok-free.app`처럼 ngrok 주소는 도메인을 비워 두어도 알아봅니다. 공개 주소로 열면 `.env`의 `BASIC_AUTH_USERNAME`, `BASIC_AUTH_PASSWORD`를 묻습니다. `localhost`에서는 묻지 않습니다. 토큰과 도메인, 비밀번호는 `.env`에만 두고 git에 넣지 않습니다. `policy.yaml`은 프레임 삽입 방지, MIME 스니핑 방지, 권한 제한 헤더를 더합니다.
 
 ## 코드 형식
 

@@ -14,7 +14,7 @@ const server = app.listen({ port, ipv6Only: false }, () => {
   console.log(`장부 데이터베이스: ${databasePath}`);
   console.log(`http://localhost:${port}`);
   console.log(
-    '이 주소는 로그인이 필요합니다. 포트를 바꾸면 브라우저는 이전 로그인을 보내지 않아 첫 응답이 401입니다.',
+    '로컬 주소는 로그인 없이 열립니다. .env 계정은 ngrok 공개 주소로 들어올 때만 확인합니다.',
   );
 });
 
