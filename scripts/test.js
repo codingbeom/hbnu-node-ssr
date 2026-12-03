@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,12 @@ await esbuild.build({
   target: 'node20',
 });
 
-const child = spawn(process.execPath, ['--test', 'test/api.test.js'], {
+const tests = (await readdir(path.join(root, 'test')))
+  .filter((name) => name.endsWith('.test.js'))
+  .sort()
+  .map((name) => path.join('test', name));
+
+const child = spawn(process.execPath, ['--test', ...tests], {
   cwd: root,
   stdio: 'inherit',
 });

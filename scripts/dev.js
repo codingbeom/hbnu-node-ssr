@@ -1,6 +1,11 @@
 import * as esbuild from 'esbuild';
+import { watch } from 'node:fs';
+import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { clientOptions, copyPublic, serverOptions } from './options.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const mode = 'development';
 let child = null;
@@ -70,9 +75,24 @@ await esbuild.build(clientOptions(mode));
 await copyPublic();
 await Promise.all([clientContext.watch(), serverContext.watch()]);
 
+let envTimer = null;
+const envWatcher = watch(root, { persistent: true }, (_event, filename) => {
+  if (filename !== '.env') return;
+  clearTimeout(envTimer);
+  envTimer = setTimeout(() => {
+    console.log('[dev] .env를 다시 읽고 서버를 띄웁니다.');
+    restartServer();
+  }, 200);
+});
+envWatcher.on('error', (error) => {
+  console.error('[dev] .env 변경을 감지하지 못했습니다.', error);
+});
+
 async function shutdown() {
   if (stopping) return;
   stopping = true;
+  clearTimeout(envTimer);
+  envWatcher.close();
   await Promise.all([clientContext.dispose(), serverContext.dispose()]);
   if (child && child.exitCode === null) {
     child.kill('SIGTERM');

@@ -348,7 +348,19 @@ describe('월세·배당 장부 API', { concurrency: 1 }, () => {
     assert.match(apiBody.error.message, /인증/);
 
     const page = await fetch(`${server.base}/`);
+    assert.notEqual(new URL(server.base).port, '3000');
     assert.equal(page.status, 401);
+    assert.match(page.headers.get('www-authenticate') ?? '', /Basic /);
+    assert.match(page.headers.get('content-type') ?? '', /text\/html/);
+    const html = await page.text();
+    assert.match(html, /포트를 바꾸면/);
+    assert.match(html, /netstat -ano/);
+
+    const wrong = await fetch(`${server.base}/`, {
+      headers: { Authorization: `Basic ${Buffer.from('tester:wrong').toString('base64')}` },
+    });
+    assert.equal(wrong.status, 401);
+    assert.match(await wrong.text(), /아이디 또는 비밀번호가 올바르지 않습니다/);
 
     const posted = await request(server.base, '/', { method: 'POST' });
     assert.equal(posted.status, 405);

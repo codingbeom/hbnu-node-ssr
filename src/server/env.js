@@ -1,8 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-export async function loadEnvFile() {
-  const envPath = path.resolve(process.cwd(), '.env');
+export async function loadEnvFile(envPath = path.resolve(process.cwd(), '.env')) {
   let text;
 
   try {
@@ -28,7 +27,19 @@ export async function loadEnvFile() {
       value = value.slice(1, -1);
     }
 
-    if (key && process.env[key] === undefined) {
+    if (!key) continue;
+
+    // 학생이 고치는 값은 .env다. 셸에 PORT가 남아 있으면 3000에 그대로 떠서,
+    // 브라우저가 연 3333은 다른 프로그램의 401이 될 수 있다.
+    if (key === 'PORT' && value) {
+      if (process.env.PORT !== undefined && process.env.PORT !== value) {
+        console.warn(`[env] 셸의 PORT=${process.env.PORT} 대신 .env의 PORT=${value}를 사용합니다.`);
+      }
+      process.env.PORT = value;
+      continue;
+    }
+
+    if (process.env[key] === undefined) {
       process.env[key] = value;
     }
   }
