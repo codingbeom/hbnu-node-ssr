@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>월세·배당 현금흐름 장부 보고서</title>
+<style>
+  @font-face {
+    font-family: "NanumGothic";
+    src: url("fonts/NanumGothic-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: "NanumGothic";
+    src: url("fonts/NanumGothic-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+  }
+  @page { size: A4; margin: 16mm 15mm 16mm; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    color: #1c1915;
+    font-family: "NanumGothic", sans-serif;
+    font-size: 11pt;
+    line-height: 1.65;
+  }
+  h1, h2, h3 { line-height: 1.35; font-weight: 700; }
+  h1 { font-size: 22pt; margin: 0 0 8px; }
+  h2 { font-size: 16pt; margin: 0 0 10px; break-before: page; }
+  h2.first { break-before: auto; }
+  h3 { font-size: 13pt; margin: 16px 0 6px; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 10px; padding-left: 1.2em; }
+  li { margin: 2px 0; }
+  code {
+    font-family: "NanumGothic", sans-serif;
+    background: #f4f0e6;
+    padding: 0 0.25em;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 10pt; }
+  th, td { border: 1px solid #cfc6b6; padding: 5px 7px; vertical-align: top; text-align: left; }
+  th { background: #1e4d3a; color: #f7f3ea; }
+  .cover {
+    break-after: page;
+    min-height: 250mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .cover .school { color: #8c4b28; font-weight: 700; letter-spacing: 0.04em; }
+  .cover h1 { font-size: 28pt; margin-top: 18px; }
+  .cover .meta { margin-top: 36px; }
+  figure { margin: 10px 0 14px; break-inside: avoid; }
+  figure img { display: block; width: auto; max-width: 100%; max-height: 175mm; margin: 0 auto; }
+  figcaption { margin-top: 4px; color: #5e584e; font-size: 9.5pt; }
+  .note { background: #f7f1e4; padding: 8px 10px; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <p class="school">한밭대학교 · 웹 서버 과제</p>
+  <h1>월세·배당 현금흐름 장부</h1>
+  <p>상가 월세, 원룸 월세, 미국 주식 배당, 대출 이자를 달에 모아 보는 장부입니다.</p>
+  <div class="meta">
+    <p>작성자: 기범</p>
+    <p>작성일: 2026년 12월 3일</p>
+  </div>
+</section>
+
+<h2 class="first">1. 프로젝트 개요</h2>
+<p>이 프로젝트에서 저는 월세와 배당, 대출 이자를 한 달에 모아 보는 장부를 만들었습니다. 상가와 원룸에서 들어오는 월세, 미국 주식 계좌로 들어오는 배당, 대출 이자를 같은 표에 적고, 원과 달러는 섞지 않고 따로 합계를 냅니다.</p>
+<p>과제로 받은 뼈대는 Express 5와 React 19로 서버에서 HTML을 먼저 그리는 구조였습니다. 그 위에 SQLite와 <code>/api</code>를 붙여, 브라우저가 추가·수정·삭제를 요청하면 데이터베이스가 바뀌고 화면이 그 결과를 보여 주게 했습니다.</p>
+<p>초안은 Cursor의 AI 코딩 에이전트에 맡겼습니다. 실행 결과와 제 PC에서 난 401을 보고 고친 내용은 5장에 적습니다. 로컬 주소는 로그인하지 않고, <code>.env</code>의 아이디와 비밀번호는 ngrok 공개 주소로 들어올 때만 확인합니다.</p>
+<p>실행은 Node.js 20 이상에서 <code>npm install</code> 다음 <code>npm run dev</code>입니다. 포트는 <code>.env</code>의 <code>PORT</code>이고 기본값은 3000입니다. 데이터베이스 파일은 <code>data/ledger.sqlite</code>이며 git에는 넣지 않습니다.</p>
+
+<h2>2. 시스템 아키텍처 및 기술 스택</h2>
+<p>브라우저가 페이지를 열면 Express가 SQLite를 읽고 React로 HTML을 만듭니다. 그 HTML 안에 이번 달 표가 이미 있습니다. 추가, 수정, 삭제, 다른 달 보기는 같은 서버의 <code>/api</code>로 JSON을 주고받습니다.</p>
+<figure>
+  <img src="report-assets/architecture.png" alt="브라우저, Express, 페이지, API, SQLite로 이어지는 구조">
+  <figcaption>그림 1. 요청이 지나가는 길. 로컬은 계정 확인을 건너뛰고, ngrok 공개 주소만 계정을 확인합니다.</figcaption>
+</figure>
+<table>
+  <tr><th>구성</th><th>제가 쓴 것</th><th>하는 일</th></tr>
+  <tr><td>실행 환경</td><td>Node.js 20 이상, ESM</td><td>서버와 테스트 실행</td></tr>
+  <tr><td>HTTP</td><td>Express 5.3</td><td>페이지, <code>/api</code>, 정적 파일</td></tr>
+  <tr><td>화면</td><td>React 19.3</td><td>서버의 <code>renderToPipeableStream</code>, 브라우저의 <code>hydrateRoot</code></td></tr>
+  <tr><td>번들</td><td>esbuild 0.28</td><td>클라이언트 묶음과 서버 묶음</td></tr>
+  <tr><td>데이터베이스</td><td>sql.js 1.17</td><td>WebAssembly로 된 SQLite. 설치 때 C++ 빌드가 없습니다.</td></tr>
+  <tr><td>테스트</td><td>node:test</td><td><code>npm test</code></td></tr>
+</table>
+<p><code>better-sqlite3</code>는 설치할 때 컴파일이 필요하고, Node에 들어 있는 <code>node:sqlite</code>는 Node 20에 없습니다. 제 PC가 Windows라서 컴파일 없이 설치되는 <code>sql.js</code>를 골랐습니다. 바꿀 때마다 <code>export()</code>한 바이트를 <code>data/ledger.sqlite</code>에 저장합니다.</p>
+<p>서버와 브라우저가 금액을 다르게 글자로 만들면 화면이 어긋날 수 있어서, <code>src/shared/format.js</code>에서 <code>850,000원</code>, <code>$32.40</code>을 같은 규칙으로 만듭니다. 서버가 읽은 시각도 서버에서 만든 문자열을 그대로 보여 줍니다.</p>
+
+<h2>3. DB 설계</h2>
+<p>표는 두 개입니다. 분류(<code>categories</code>) 하나에 장부 줄(<code>entries</code>)이 여러 개 달립니다. 분류를 지우는 API는 만들지 않았습니다. 분류를 지우면 그 분류를 가리키는 줄이 남을 수 있기 때문입니다.</p>
+<figure>
+  <img src="report-assets/erd.png" alt="categories와 entries의 관계">
+  <figcaption>그림 2. 분류와 장부 줄. 금액은 원 또는 센트의 정수로 저장합니다.</figcaption>
+</figure>
+<p><code>kind</code>는 <code>income</code> 또는 <code>expense</code>만 됩니다. <code>currency</code>는 <code>KRW</code> 또는 <code>USD</code>만 됩니다. <code>amount_minor</code>는 0보다 커야 합니다. 원화는 원, 달러는 센트입니다. 12.34달러는 1234로 저장하고, API 응답의 <code>amount</code>는 다시 12.34로 돌려줍니다.</p>
+<p><code>occurred_on</code>은 <code>2026-12-05</code>처럼 날짜 문자열입니다. 한 달을 자를 때는 그 달 1일 이상, 다음 달 1일 미만으로 비교합니다. <code>is_example</code>이 1이면 처음 넣은 샘플이고, 화면에서 추가한 줄은 0입니다.</p>
+<p>서버를 처음 켜고 분류가 비어 있으면 샘플을 넣습니다. 분류는 상가 월세, 원룸 월세, 미국 주식 배당, 대출 이자, 관리비입니다. 줄은 서울 기준 이번 달과 지난달에 넣어서, 과제를 여는 달의 표가 비지 않게 했습니다. 이번 달 샘플은 상가 월세 850,000원, 원룸 월세 450,000원, 배당 32.40달러, 대출 이자 210,000원입니다. 메모는 <code>[예시]</code>로 시작합니다.</p>
+<p>날짜와 분류로 자주 찾으므로 <code>occurred_on</code>, <code>category_id</code>에 인덱스를 뒀습니다. SQL 문자열은 <code>src/server/db.js</code>의 <code>SCHEMA</code>와 같습니다.</p>
+
+<h2>4. 핵심 구현 내용</h2>
+<h3>4.1 REST와 SQL</h3>
+<p>장부 한 줄의 추가, 조회, 수정, 삭제는 <code>/api/entries</code>에 두었습니다. 화면의 저장 버튼은 칸을 모두 보내는 PUT이고, 메모만 바꾸는 요청은 PATCH로도 받을 수 있습니다. 둘 다 SQL은 UPDATE입니다.</p>
+<table>
+  <tr><th>하는 일</th><th>메서드</th><th>경로</th><th>SQL</th><th>성공</th></tr>
+  <tr><td>추가</td><td>POST</td><td><code>/api/entries</code></td><td>INSERT</td><td>201</td></tr>
+  <tr><td>목록</td><td>GET</td><td><code>/api/entries</code></td><td>SELECT</td><td>200</td></tr>
+  <tr><td>한 줄</td><td>GET</td><td><code>/api/entries/:id</code></td><td>SELECT … WHERE id = ?</td><td>200</td></tr>
+  <tr><td>전체 수정</td><td>PUT</td><td><code>/api/entries/:id</code></td><td>UPDATE</td><td>200</td></tr>
+  <tr><td>일부 수정</td><td>PATCH</td><td><code>/api/entries/:id</code></td><td>UPDATE. 보낸 칸만 바꿈</td><td>200</td></tr>
+  <tr><td>삭제</td><td>DELETE</td><td><code>/api/entries/:id</code></td><td>DELETE</td><td>200</td></tr>
+  <tr><td>월별 합계</td><td>GET</td><td><code>/api/summary?month=YYYY-MM</code></td><td>SELECT SUM … GROUP BY</td><td>200</td></tr>
+  <tr><td>분류 목록, 한 개</td><td>GET</td><td><code>/api/categories</code>, <code>/api/categories/:id</code></td><td>SELECT</td><td>200</td></tr>
+</table>
+<p>값은 SQL 문자열에 붙이지 않고 <code>?</code> 자리에 넣습니다. 메모에 SQL을 적어도 글자로 저장되고 표는 지워지지 않습니다. 이 경우는 테스트로 확인했습니다.</p>
+
+<h3>4.2 화면이 API를 부르는 방식</h3>
+<p>첫 화면의 표는 서버가 데이터베이스를 읽어서 HTML로 그린 것입니다. 자바스크립트를 꺼도 예시 월세가 보입니다. 달을 바꾸거나 줄을 추가·수정·삭제할 때는 브라우저가 <code>/api/entries</code>와 <code>/api/summary</code>를 호출하고, 돌아온 문장이 있으면 화면 위에 그대로 보여 줍니다.</p>
+<figure>
+  <img src="report-assets/list.png" alt="2026년 12월 예시 장부 목록">
+  <figcaption>그림 3. 샘플만 있는 2026년 12월 목록. 원 수입 1,300,000원, 지출 210,000원, 남는 돈 1,090,000원, 배당 32.40달러입니다. 달력 칸의 December는 화면을 찍은 브라우저 언어가 영어라서 그렇습니다. 저장한 달은 2026-12입니다.</figcaption>
+</figure>
+<figure>
+  <img src="report-assets/edit.png" alt="직접 추가한 줄을 수정하는 화면">
+  <figcaption>그림 4. 원룸 월세 490,000원을 추가한 뒤 수정 화면입니다. 예시 배지가 없는 줄이 표에 있고, 금액 칸은 저장 전 500,000원입니다. 이때 원 수입은 1,790,000원, 남는 돈은 1,580,000원입니다.</figcaption>
+</figure>
+<figure>
+  <img src="report-assets/summary.png" alt="500,000원으로 저장한 뒤의 월별 합계">
+  <figcaption>그림 5. 그 줄을 500,000원으로 저장한 뒤의 월별 합계입니다. 원 수입 1,800,000원, 지출 210,000원, 남는 돈 1,590,000원입니다. 원룸 월세는 950,000원, 2건입니다. 달러는 32.40달러 그대로입니다.</figcaption>
+</figure>
+
+<h3>4.3 입력 검사와 오류</h3>
+<p>금액은 0보다 큰 양수만 받습니다. 지출도 마이너스로 적지 않고, 대출 이자처럼 분류가 지출이면 합계에서 뺍니다. 원은 정수, 달러는 소수점 둘째 자리까지입니다. 빠진 칸, 틀린 형식, 없는 날짜는 400, 없는 번호는 404입니다. 본문은 한국어 JSON이고, 칸을 집어낼 수 있으면 <code>field</code>가 있습니다. 화면은 <code>error.message</code>를 빨간 상자에 보여 줍니다.</p>
+<figure>
+  <img src="report-assets/error-amount.png" alt="금액 0을 넣었을 때의 오류">
+  <figcaption>그림 6. 금액 0. 서버 문구는 “금액은 0보다 커야 합니다. 지출도 빼기 부호 없이 양수로 적고, 대출 이자처럼 지출 분류를 고르면 됩니다.”입니다.</figcaption>
+</figure>
+<figure>
+  <img src="report-assets/error-type.png" alt="금액에 글자를 넣었을 때의 오류">
+  <figcaption>그림 7. 금액에 “십만”을 넣은 경우. “금액은 숫자여야 합니다. 따옴표 없이 850000 또는 12.34처럼 보내 주세요.”가 나옵니다.</figcaption>
+</figure>
+<p>curl로 확인한 다른 예입니다.</p>
+<ul>
+  <li>날짜 <code>2026-02-31</code>은 400, “없는 날짜입니다: 2026-02-31. 2026-03-05처럼 적어 주세요.”</li>
+  <li>본문이 <code>{</code>뿐이면 400, “요청 본문이 올바른 JSON이 아닙니다.”</li>
+  <li><code>GET /api/entries/99999</code>는 404, “해당 번호의 장부 항목이 없습니다.”</li>
+</ul>
+<p>500이 나면 원인 문장은 로그에만 남기고, 클라이언트에는 “서버에서 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.”만 보냅니다. 그 다음 요청도 받고 프로세스는 종료되지 않습니다. 이 동작은 일부러 실패하는 데이터베이스로 테스트했습니다.</p>
+<p>ngrok 공개 주소에서 계정이 없으면 401 “인증이 필요합니다.”입니다. <code>localhost</code>는 이 검사를 하지 않습니다.</p>
+
+<h2>5. 트러블슈팅 및 AI 활용 검증 기록</h2>
+<h3>5.1 제가 쓴 AI</h3>
+<p>장부 초안, API, 화면, 테스트, 문서 초안은 Cursor의 AI 코딩 에이전트에 맡겼습니다. 금액 규칙과 <code>sql.js</code>를 고른 이유는 과제 조건과 제 Windows PC에 맞춘 것입니다. 아래는 실행해서 본 것만 적습니다.</p>
+<h3>5.2 테스트와 curl</h3>
+<p>첫 <code>npm test</code>는 샘플을 넣다 <code>no such table: entries</code>로 실패했습니다. <code>sql.js</code>의 <code>run(sql, [])</code>가 첫 SQL 문장만 실행해서 장부 표가 없었습니다. 파라미터가 없을 때는 빈 배열을 넘기지 않도록 고친 뒤 통과했습니다.</p>
+<p>로컬 로그인을 빼고 ngrok만 계정을 확인하도록 고친 뒤, 2026년 12월 3일에 다시 돌린 결과는 tests 16, pass 16, fail 0이었습니다. 추가·조회·PUT·PATCH·삭제, 금액과 날짜 오류, 깨진 JSON, 없는 번호, 로컬 200, ngrok 호스트 401, 파일에 저장한 뒤 다시 열기가 들어 있습니다.</p>
+<p>같은 시기에 curl로 분류 다섯 개, 2026년 12월 예시 네 줄, 월 합계 원 1,300,000원 수입과 210,000원 지출, 배당 32.4달러를 확인했습니다. 금액 0, 날짜 2026-02-31, 깨진 JSON, 없는 번호의 한국어 문장도 위 4.3과 같았습니다.</p>
+<h3>5.3 제 PC의 401</h3>
+<p>제 PC에서 포트를 3333으로 바꾸고 <code>localhost</code>를 열었더니 401이 계속 나왔습니다. 그때 서버는 로컬 요청에도 <code>.env</code> 계정을 요구했습니다. 3000번에 로그인했던 정보는 3333번으로 넘어가지 않았습니다.</p>
+<p>계정은 ngrok으로 공개 도메인에 접속할 때만 쓰려고 한 것이었습니다. 그래서 <code>localhost</code>와 <code>127.0.0.1</code>은 로그인 없이 열고, 호스트가 ngrok 도메인이거나 <code>.env</code>의 <code>NGROK_DOMAIN</code>과 같으면 계정을 확인하도록 고쳤습니다. 고친 뒤 테스트에서 <code>127.0.0.1</code>은 200, <code>demo.ngrok-free.app</code>은 인증 없이 401, 계정이 맞으면 200이었습니다.</p>
+<p>로컬에서 401이 계속 보이면 그 포트를 다른 프로그램이 쓰고 있을 수 있습니다. Windows에서는 <code>netstat -ano | findstr :3333</code>으로 PID를 확인합니다. 비밀번호 예시가 저장소에 남지 않도록 <code>.env.example</code>은 지웠습니다.</p>
+<h3>5.4 화면 확인의 범위</h3>
+<p>그림 3부터 7은 로컬 로그인을 뺀 뒤 개발 서버를 Chrome으로 열어 찍었습니다. 이 클릭은 에이전트 환경의 브라우저에서 했습니다. 제 PC에서 직접 확인한 것은 포트 변경 뒤의 401입니다. 교수 연구실 PC에서 <code>npm install</code>부터 다시 해 본 기록은 없고, ngrok 공개 주소에 실제로 들어가 로그인 창을 본 기록도 없습니다. ngrok 확인은 호스트 헤더를 ngrok 주소로 보낸 테스트까지입니다.</p>
+
+<h2>6. 프로젝트 회고 및 향후 개선점</h2>
+<p>이번 과제에서 제가 범위를 정한 부분은 두 가지입니다. 데이터베이스는 설치 때 컴파일이 없는 SQLite로 했고, 계정 확인은 ngrok 공개 주소로만 한정했습니다. 초안과 테스트, curl, 화면 그림은 AI 코딩 에이전트 환경에서 확인했습니다.</p>
+<p>넣지 않은 것도 그대로 적습니다. 분류를 화면에서 추가하거나 고치는 API는 없습니다. 분류는 처음 넣는 샘플 다섯 개입니다. 원과 달러를 환율로 한 숫자로 합치지도 않습니다. 달력 칸에 보이는 월 이름은 브라우저 언어를 따릅니다.</p>
+<p>다음에는 분류를 장부 화면에서 추가할 수 있게 하는 것, 그리고 두 통화를 비교할 때 환율을 어디에 둘지 정하는 것이 남아 있습니다. 둘 다 이번 제출에는 들어 있지 않습니다.</p>
+</body>
+</html>

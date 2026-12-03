@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="460" viewBox="0 0 920 460">
+  <style>
+    text { font-family: NanumGothic, "Malgun Gothic", sans-serif; fill: #1c1915; font-size: 16px; }
+    .head { font-size: 18px; font-weight: 700; fill: #f7f3ea; }
+    .card { fill: #fffdf8; stroke: #1e4d3a; stroke-width: 2; }
+    .bar { fill: #1e4d3a; }
+  </style>
+  <rect class="card" x="40" y="40" width="280" height="250" rx="12"/>
+  <rect class="bar" x="40" y="40" width="280" height="46" rx="12"/>
+  <rect class="bar" x="40" y="70" width="280" height="16"/>
+  <text class="head" x="180" y="70" text-anchor="middle">categories 분류</text>
+  <text x="60" y="120">id  기본 키</text>
+  <text x="60" y="152">name  이름, 중복 없음</text>
+  <text x="60" y="184">kind  income 또는 expense</text>
+  <text x="60" y="216">description  설명</text>
+  <text x="60" y="258">한 분류에 장부 줄이 여러 개</text>
+
+  <rect class="card" x="460" y="30" width="420" height="390" rx="12"/>
+  <rect class="bar" x="460" y="30" width="420" height="46" rx="12"/>
+  <rect class="bar" x="460" y="60" width="420" height="16"/>
+  <text class="head" x="670" y="60" text-anchor="middle">entries 장부 한 줄</text>
+  <text x="484" y="110">id  기본 키</text>
+  <text x="484" y="146">category_id  분류 번호, 외래 키</text>
+  <text x="484" y="182">occurred_on  날짜 YYYY-MM-DD</text>
+  <text x="484" y="218">amount_minor  원 또는 센트, 0보다 큼</text>
+  <text x="484" y="254">currency  KRW 또는 USD</text>
+  <text x="484" y="290">memo  메모</text>
+  <text x="484" y="326">is_example  샘플이면 1</text>
+  <text x="484" y="362">created_at, updated_at</text>
+  <text x="484" y="398">API로 넣은 줄은 is_example 0</text>
+
+  <path d="M320 165 H460" stroke="#8c4b28" stroke-width="2" marker-end="url(#a)"/>
+  <defs>
+    <marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#8c4b28"/>
+    </marker>
+  </defs>
+</svg>
